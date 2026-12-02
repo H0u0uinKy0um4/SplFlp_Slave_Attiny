@@ -29,8 +29,8 @@ version is composed from the compat numbers that apply to that repository:
 
 ```
 slave    <bus>.<release>             1.0.2      bus 1, release 0.2
-master   <bus>.<mqtt>.<release>      1.1.0.1    bus 1, mqtt 1, release 0.1
-HA       <mqtt>.<release>            1.2.20     mqtt 1, release 2.20
+master   <bus>.<mqtt>.<release>      1.3.0.0    bus 1, mqtt 3, release 0.0
+HA       <mqtt>.<release>            3.0.0      mqtt 3, release 0.0
 ```
 
 The leading numbers are compatibility generations; the trailing part is the
@@ -47,19 +47,19 @@ would misbehave, not merely because behavior changed.
 | Component | Version | BUS_COMPAT | MQTT_COMPAT | Where it is reported |
 | --- | --- | --- | --- | --- |
 | Slave application | `1.0.2` | `1` | — | `m<id>v:<bus>:<version>`, `m<id>s`, UPDI dump |
-| Master firmware | `1.1.0.1` | `1` | `1` | MQTT status `version`, `bus_compat`, `mqtt_compat` |
-| Home Assistant integration | `1.2.20` | — | `1` | panel header / connection info, WebSocket `version`, `mqtt_compat` |
+| Master firmware | `1.3.0.0` | `1` | `3` | MQTT status `version`, `bus_compat`, `mqtt_compat` |
+| Home Assistant integration | `3.0.0` | — | `3` | panel header / connection info, WebSocket `version`, `mqtt_compat` |
 | OTA bootloader protocol | `1` | separate | — | PING reply byte 0 |
 
 ### Why the master version has four components
 
-`1.1.0.1` is not a mistake:
+`1.3.0.0` is not a mistake:
 
 ```
-1 . 1 . 0 . 0
+1 . 3 . 0 . 0
 │   │   └─┬─┘
-│   │     └── master release 0.1
-│   └──────── MQTT_COMPAT 1 (master <-> Home Assistant)
+│   │     └── master release 0.0
+│   └──────── MQTT_COMPAT 3 (master <-> Home Assistant)
 └──────────── BUS_COMPAT 1 (slave <-> master)
 ```
 
@@ -145,9 +145,10 @@ retained status payload:
 ```json
 {
   "state": "online",
-  "version": "1.1.0.1",
+  "version": "1.3.0.0",
   "bus_compat": 1,
-  "mqtt_compat": 1,
+  "mqtt_compat": 3,
+  "compat": 3,
   "modules": [
     {
       "id": 3,
@@ -160,9 +161,14 @@ retained status payload:
 ```
 
 For older Home Assistant builds the master also keeps `compat` as an alias for
-`mqtt_compat`, and `fw_compat`/`fw_compatible` as aliases for the bus values.
-`fw_bus_compatible` is omitted when the module does not report a version. The
-master does not hide a mismatch: the module stays usable, but HA can warn.
+`mqtt_compat` (both carry `3`), and `fw_compat`/`fw_compatible` as aliases for
+the bus values. `fw_bus_compatible` is omitted when the module does not report a
+version. The master does not hide a mismatch: the module stays usable, but HA can
+warn.
+
+MQTT compat 3 master OTA requires the pairing secret printed over USB and
+certificate-verified MQTT TLS on port `8883`. Normal display traffic and slave
+OTA traffic are unchanged.
 
 During OTA the `ota` object carries the bootloader protocol generation the
 module answered with. A mismatch fails the session before `START_UPDATE`, so
